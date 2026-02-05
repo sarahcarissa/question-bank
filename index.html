@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Question Bank</title>
+  <style>
+    :root { --bg:#0b1220; --card:#111a2e; --text:#e9eefc; --muted:#a7b2d6; --accent:#6aa6ff; --danger:#ff6a6a; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#071026,#0b1220);color:var(--text)}
+    header{padding:22px 18px;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;background:rgba(7,16,38,.9);backdrop-filter:blur(10px);z-index:10}
+    header h1{margin:0;font-size:18px;letter-spacing:.2px}
+    header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    main{max-width:1100px;margin:0 auto;padding:18px;display:grid;gap:16px;grid-template-columns:360px 1fr}
+    @media (max-width: 980px){ main{grid-template-columns:1fr} }
+    .card{background:rgba(17,26,46,.9);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    input,select,textarea{width:100%;padding:10px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0a1328;color:var(--text);outline:none}
+    textarea{min-height:84px;resize:vertical}
+    button{cursor:pointer;border:0;border-radius:12px;padding:10px 12px;font-weight:600;color:#08122a;background:var(--accent)}
+    button.secondary{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.18)}
+    button.danger{background:transparent;color:var(--danger);border:1px solid rgba(255,106,106,.5)}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .pill{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(106,166,255,.15);border:1px solid rgba(106,166,255,.35);color:var(--text);font-size:12px}
+    .muted{color:var(--muted)}
+    .qcard{padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(10,19,40,.7);display:grid;gap:10px}
+    .qmeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .qtitle{margin:0;font-size:15px;line-height:1.35}
+    .small{font-size:12px}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 560px){ .split{grid-template-columns:1fr} }
+    .notice{font-size:12px;color:var(--muted);line-height:1.4}
+    .toptools{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .count{font-size:12px;color:var(--muted)}
+    .hr{height:1px;background:rgba(255,255,255,.08);margin:12px 0}
+    details{border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;background:rgba(17,26,46,.6)}
+    summary{cursor:pointer;font-weight:700}
+    code{background:rgba(255,255,255,.06);padding:2px 6px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Question Bank</h1>
+    <p>Quickly add, search, filter, export/import, and run practice quizzes.</p>
+  </header>
+
+  <main>
+    <!-- Left: Add/Edit -->
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:16px;">Add / Edit a Question</h2>
+      <p class="notice">Tip: Use <code>Export</code> regularly to keep a backup you can reuse anywhere.</p>
+
+      <input type="hidden" id="editId" value="" />
+
+      <label>Prompt</label>
+      <textarea id="prompt" placeholder="Write the question prompt…"></textarea>
+
+      <div class="split">
+        <div>
+          <label>Type</label>
+          <select id="qtype">
+            <option value="mcq">Multiple Choice</option>
+            <option value="short">Short Answer</option>
+            <option value="truefalse">True/False</option>
+          </select>
+        </div>
+        <div>
+          <label>Difficulty</label>
+          <select id="difficulty">
+            <option value="1">1 (easy)</option>
+            <option value="2">2</option>
+            <option value="3" selected>3 (medium)</option>
+            <option value="4">4</option>
+            <option value="5">5 (hard)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="mcqBlock">
+        <label>Choices (one per line)</label>
+        <textarea id="choices" placeholder="A) …&#10;B) …&#10;C) …"></textarea>
+
+        <label>Correct answer (e.g., A or B)</label>
+        <input id="correct" placeholder="A" />
+      </div>
+
+      <div id="shortBlock" style="display:none;">
+        <label>Expected answer (for your key)</label>
+        <input id="shortAnswer" placeholder="Model answer…" />
+      </div>
+
+      <div id="tfBlock" style="display:none;">
+        <label>Correct answer</label>
+        <select id="tfAnswer">
+          <option value="true">True</option>
+          <option value="false">False</option>
+        </select>
+      </div>
+
+      <label>Explanation / Notes (optional)</label>
+      <textarea id="explanation" placeholder="Why this is correct, common mistakes, etc."></textarea>
+
+      <label>Tags (comma-separated)</label>
+      <input id="tags" placeholder="e.g., measurement, validity, sampling" />
+
+      <div class="btns">
+        <button id="saveBtn">Save</button>
+        <button class="secondary" id="clearBtn" type="button">Clear</button>
+        <button class="danger" id="deleteBtn" type="button" style="display:none;">Delete</button>
+      </div>
+
+      <div class="hr"></div>
+
+      <h3 style="margin:0 0 8px;font-size:14px;">Backup / Share</h3>
+      <div class="btns">
+        <button class="secondary" id="exportBtn" type="button">Export JSON</button>
+        <button class="secondary" id="importBtn" type="button">Import JSON</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none;" />
+        <button class="danger" id="wipeBtn" type="button">Wipe All (careful)</button>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary>How to share with students</summary>
+        <div class="notice" style="margin-top:10px;">
+          This version is ideal if <em>you</em> are curating questions. To share with students:
+          <ol>
+            <li>Host this page on GitHub Pages (free), or your course site.</li>
+            <li>Export your bank as JSON and keep it in the same folder as <code>index.html</code>, then we can tweak the code to load it automatically.</li>
+          </ol>
+          If you tell me where you want to host (Canvas? GitHub? Cornell web space?), I can tailor it.
+        </div>
+      </details>
+    </section>
+
+    <!-- Right: Browse + Quiz -->
+    <section class="card">
+      <div class="toptools">
+        <div>
+          <h2 style="margin:0;font-size:16px;">Browse Questions</h2>
+          <div class="count" id="count"></div>
+        </div>
+        <div class="row">
+          <button class="secondary" id="quizBtn" type="button">Start Practice Quiz</button>
+          <button class="secondary" id="stopQuizBtn" type="button" style="display:none;">Stop Quiz</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <input id="search" placeholder="Search prompt / explanation / tags…" style="flex:1;min-width:220px;" />
+        <select id="tagFilter" style="width:220px;">
+          <option value="">All tags</option>
+        </select>
+        <select id="diffFilter" style="width:160px;">
+          <option value="">All levels</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+      </div>
+
+      <div class="hr"></div>
+
+      <div id="quizArea" style="display:none;"></div>
+      <div id="list"></div>
+    </section>
+  </main>
+
+<script>
+  const STORAGE_KEY = "question_bank_v1";
+
+  /** @typedef {{
+  *  id: string,
+  *  prompt: string,
+  *  type: 'mcq'|'short'|'truefalse',
+  *  difficulty: number,
+  *  choices?: string[],
+  *  correct?: string,
+  *  shortAnswer?: string,
+  *  tfAnswer?: boolean,
+  *  explanation?: string,
+  *  tags: string[],
+  *  createdAt: string
+  * }} Question */
+
+  function uid() {
+    return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  }
+
+  function loadBank() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveBank(bank) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bank, null, 2));
+  }
+
+  let bank = loadBank();
+  let quizMode = false;
+  let quizQueue = [];
+  let quizIndex = 0;
+
+  // Elements
+  const editId = document.getElementById("editId");
+  const promptEl = document.getElementById("prompt");
+  const typeEl = document.getElementById("qtype");
+  const diffEl = document.getElementById("difficulty");
+  const choicesEl = document.getElementById("choices");
+  const correctEl = document.getElementById("correct");
+  const shortAnswerEl = document.getElementById("shortAnswer");
+  const tfAnswerEl = document.getElementById("tfAnswer");
+  const explEl = document.getElementById("explanation");
+  const tagsEl = document.getElementById("tags");
+
+  const mcqBlock = document.getElementById("mcqBlock");
+  const shortBlock = document.getElementById("shortBlock");
+  const tfBlock = document.getElementById("tfBlock");
+
+  const saveBtn = document.getElementById("saveBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const deleteBtn = document.getElementById("deleteBtn");
+
+  const exportBtn = document.getElementById("exportBtn");
+  const importBtn = document.getElementById("importBtn");
+  const importFile = document.getElementById("importFile");
+  const wipeBtn = document.getElementById("wipeBtn");
+
+  const searchEl = document.getElementById("search");
+  const tagFilterEl = document.getElementById("tagFilter");
+  const diffFilterEl = document.getElementById("diffFilter");
+
+  const listEl = document.getElementById("list");
+  const countEl = document.getElementById("count");
+
+  const quizBtn = document.getElementById("quizBtn");
+  const stopQuizBtn = document.getElementById("stopQuizBtn");
+  const quizArea = document.getElementById("quizArea");
+
+  function normalizeTags(str) {
+    return (str || "")
+      .split(",")
+      .map(t => t.trim())
+      .filter(Boolean)
+      .map(t => t.toLowerCase());
+  }
+
+  function setTypeVisibility() {
+    const t = typeEl.value;
+    mcqBlock.style.display = (t === "mcq") ? "block" : "none";
+    shortBlock.style.display = (t === "short") ? "block" : "none";
+    tfBlock.style.display = (t === "truefalse") ? "block" : "none";
+  }
+
+  typeEl.addEventListener("change", setTypeVisibility);
+
+  function resetForm() {
+    editId.value = "";
+    promptEl.value = "";
+    typeEl.value = "mcq";
+    diffEl.value = "3";
+    choicesEl.value = "";
+    correctEl.value = "";
+    shortAnswerEl.value = "";
+    tfAnswerEl.value = "true";
+    explEl.value = "";
+    tagsEl.value = "";
+    deleteBtn.style.display = "none";
+    setTypeVisibility();
+  }
+
+  function validateForm() {
+    const prompt = promptEl.value.trim();
+    if (!prompt) return { ok:false, msg:"Prompt is required." };
+
+    const type = typeEl.value;
+    if (type === "mcq") {
+      const choices = choicesEl.value.split("\n").map(s => s.trim()).filter(Boolean);
+      if (choices.length < 2) return { ok:false, msg:"MCQ needs at least 2 choices (one per line)." };
+      const correct = correctEl.value.trim().toUpperCase();
+      if (!correct) return { ok:false, msg:"Enter a correct answer letter (e.g., A)." };
+    }
+
+    if (type === "short") {
+      if (!shortAnswerEl.value.trim()) return { ok:false, msg:"Short answer key is required (for your answer key)." };
+    }
+
+    return { ok:true };
+  }
+
+  function upsertQuestion() {
+    const v = validateForm();
+    if (!v.ok) { alert(v.msg); return; }
+
+    const id = editId.value || uid();
+    const type = /** @type any */ (typeEl.value);
+    const q = /** @type Question */ ({
+      id,
+      prompt: promptEl.value.trim(),
+      type,
+      difficulty: Number(diffEl.value),
+      explanation: explEl.value.trim(),
+      tags: normalizeTags(tagsEl.value),
+      createdAt: new Date().toISOString()
+    });
+
+    if (type === "mcq") {
+      q.choices = choicesEl.value.split("\n").map(s => s.trim()).filter(Boolean);
+      q.correct = correctEl.value.trim().toUpperCase();
+    } else if (type === "short") {
+      q.shortAnswer = shortAnswerEl.value.trim();
+    } else if (type === "truefalse") {
+      q.tfAnswer = (tfAnswerEl.value === "true");
+    }
+
+    const idx = bank.findIndex(x => x.id === id);
+    if (idx >= 0) bank[idx] = { ...bank[idx], ...q };
+    else bank.unshift(q);
+
+    saveBank(bank);
+    resetForm();
+    refreshUI();
+  }
+
+  saveBtn.addEventListener("click", upsertQuestion);
+  clearBtn.addEventListener("click", resetForm);
+
+  deleteBtn.addEventListener("click", () => {
+    const id = editId.value;
+    if (!id) return;
+    if (!confirm("Delete this question?")) return;
+    bank = bank.filter(q => q.id !== id);
+    saveBank(bank);
+    resetForm();
+    refreshUI();
+  });
+
+  function editQuestion(id) {
+    const q = bank.find(x => x.id === id);
+    if (!q) return;
+    editId.value = q.id;
+    promptEl.value = q.prompt;
+    typeEl.value = q.type;
+    diffEl.value = String(q.difficulty || 3);
+    explEl.value = q.explanation || "";
+    tagsEl.value = (q.tags || []).join(", ");
+
+    if (q.type === "mcq") {
+      choicesEl.value = (q.choices || []).join("\n");
+      correctEl.value = (q.correct || "");
+    } else if (q.type === "short") {
+      shortAnswerEl.value = q.shortAnswer || "";
+    } else if (q.type === "truefalse") {
+      tfAnswerEl.value = q.tfAnswer ? "true" : "false";
+    }
+    deleteBtn.style.display = "inline-block";
+    setTypeVisibility();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function allTagsFromBank() {
+    const set = new Set();
+    for (const q of bank) for (const t of (q.tags || [])) set.add(t);
+    return Array.from(set).sort();
+  }
+
+  function refreshTagFilter() {
+    const current = tagFilterEl.value;
+    const tags = allTagsFromBank();
+    tagFilterEl.innerHTML = `<option value="">All tags</option>` + tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+    tagFilterEl.value = current;
+  }
+
+  function matchesFilters(q) {
+    const s = searchEl.value.trim().toLowerCase();
+    const tag = tagFilterEl.value;
+    const diff = diffFilterEl.value;
+
+    if (diff && String(q.difficulty) !== diff) return false;
+    if (tag && !(q.tags || []).includes(tag)) return false;
+
+    if (!s) return true;
+    const hay = [
+      q.prompt,
+      q.explanation || "",
+      (q.tags || []).join(" "),
+      (q.choices || []).join(" "),
+      q.correct || "",
+      q.shortAnswer || "",
+      String(q.tfAnswer ?? "")
+    ].join(" ").toLowerCase();
+
+    return hay.includes(s);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function renderQuestionCard(q) {
+    const tags = (q.tags || []).map(t => `<span class="pill">#${escapeHtml(t)}</span>`).join(" ");
+    const typeLabel = q.type === "mcq" ? "MCQ" : q.type === "short" ? "Short" : "T/F";
+
+    const key = (q.type === "mcq")
+      ? `Answer: <b>${escapeHtml(q.correct || "")}</b>`
+      : (q.type === "short")
+        ? `Key: <b>${escapeHtml(q.shortAnswer || "")}</b>`
+        : `Answer: <b>${q.tfAnswer ? "True" : "False"}</b>`;
+
+    const choices = (q.type === "mcq" && q.choices?.length)
+      ? `<div class="small muted"><div style="margin:6px 0 2px;">Choices:</div>${q.choices.map(c => `• ${escapeHtml(c)}`).join("<br/>")}</div>`
+      : "";
+
+    const explanation = q.explanation
+      ? `<div class="small"><span class="muted">Explanation:</span> ${escapeHtml(q.explanation)}</div>`
+      : "";
+
+    return `
+      <div class="qcard">
+        <div class="qmeta">
+          <span class="pill">${typeLabel}</span>
+          <span class="pill">Level ${q.difficulty}</span>
+          ${tags}
+        </div>
+        <h3 class="qtitle">${escapeHtml(q.prompt)}</h3>
+        ${choices}
+        <div class="small">${key}</div>
+        ${explanation}
+        <div class="row">
+          <button class="secondary" onclick="window.__edit('${q.id}')">Edit</button>
+          <button class="secondary" onclick="window.__copy('${q.id}')">Copy prompt</button>
+        </div>
+      </div>
+    `;
+  }
+
+  window.__edit = editQuestion;
+  window.__copy = (id) => {
+    const q = bank.find(x => x.id === id);
+    if (!q) return;
+    navigator.clipboard?.writeText(q.prompt).then(() => alert("Copied prompt to clipboard."));
+  };
+
+  function renderList() {
+    const filtered = bank.filter(matchesFilters);
+    countEl.textContent = `${filtered.length} shown / ${bank.length} total`;
+    listEl.innerHTML = filtered.map(renderQuestionCard).join("<div style='height:12px'></div>");
+  }
+
+  function refreshUI() {
+    refreshTagFilter();
+    renderList();
+    if (quizMode) renderQuiz();
+  }
+
+  // Search/filter listeners
+  [searchEl, tagFilterEl, diffFilterEl].forEach(el => el.addEventListener("input", () => {
+    if (quizMode) renderQuiz();
+    renderList();
+  }));
+
+  // Export / Import
+  exportBtn.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(bank, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "question-bank.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  importBtn.addEventListener("click", () => importFile.click());
+
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const incoming = JSON.parse(text);
+      if (!Array.isArray(incoming)) throw new Error("Not an array.");
+      // merge by id if exists, else add
+      const byId = new Map(bank.map(q => [q.id, q]));
+      for (const q of incoming) {
+        if (!q?.id) q.id = uid();
+        byId.set(q.id, { ...byId.get(q.id), ...q });
+      }
+      bank = Array.from(byId.values()).sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
+      saveBank(bank);
+      importFile.value = "";
+      refreshUI();
+      alert("Imported successfully.");
+    } catch (e) {
+      alert("Import failed. Make sure it’s a valid JSON exported from this tool.");
+    }
+  });
+
+  wipeBtn.addEventListener("click", () => {
+    if (!confirm("This will delete ALL questions from this browser. Continue?")) return;
+    bank = [];
+    saveBank(bank);
+    resetForm();
+    refreshUI();
+  });
+
+  // Quiz mode
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function startQuiz() {
+    const filtered = bank.filter(matchesFilters);
+    if (!filtered.length) { alert("No questions match your filters."); return; }
+    quizMode = true;
+    quizQueue = shuffled(filtered);
+    quizIndex = 0;
+    quizArea.style.display = "block";
+    stopQuizBtn.style.display = "inline-block";
+    quizBtn.style.display = "none";
+    renderQuiz();
+  }
+
+  function stopQuiz() {
+    quizMode = false;
+    quizArea.style.display = "none";
+    stopQuizBtn.style.display = "none";
+    quizBtn.style.display = "inline-block";
+    quizArea.innerHTML = "";
+  }
+
+  quizBtn.addEventListener("click", startQuiz);
+  stopQuizBtn.addEventListener("click", stopQuiz);
+
+  function renderQuiz() {
+    if (!quizMode) return;
+    const q = quizQueue[quizIndex];
+    if (!q) { quizArea.innerHTML = "<div class='notice'>Quiz finished.</div>"; return; }
+
+    const header = `<div class="row" style="justify-content:space-between;">
+      <div class="muted small">Question ${quizIndex+1} of ${quizQueue.length} • Level ${q.difficulty}</div>
+      <div class="row">
+        <button class="secondary" id="prevBtn" ${quizIndex===0 ? "disabled" : ""}>Prev</button>
+        <button class="secondary" id="nextBtn">${quizIndex===quizQueue.length-1 ? "Finish" : "Next"}</button>
+      </div>
+    </div>`;
+
+    let body = `<h3 class="qtitle" style="margin:10px 0 8px;">${escapeHtml(q.prompt)}</h3>`;
+
+    if (q.type === "mcq") {
+      body += `<div class="small muted" style="margin:6px 0;">Select an answer, then reveal the key.</div>`;
+      const choices = (q.choices || []).map((c, idx) => {
+        const letter = String.fromCharCode(65 + idx);
+        return `<label class="row" style="margin:8px 0;">
+          <input type="radio" name="mcq" value="${letter}" style="width:auto;" />
+          <span>${escapeHtml(c)}</span>
+        </label>`;
+      }).join("");
+      body += `<div>${choices}</div>`;
+    } else if (q.type === "truefalse") {
+      body += `<div class="row" style="margin:10px 0;">
+        <label class="row"><input type="radio" name="tf" value="true" style="width:auto;" /> True</label>
+        <label class="row"><input type="radio" name="tf" value="false" style="width:auto;" /> False</label>
+      </div>`;
+    } else {
+      body += `<label class="small muted" style="margin-top:10px;">Your answer</label>
+               <textarea id="studentAnswer" placeholder="Type your response…"></textarea>`;
+    }
+
+    body += `<div class="btns">
+      <button class="secondary" id="revealBtn" type="button">Reveal Answer</button>
+      <button class="secondary" id="shuffleBtn" type="button">Shuffle Remaining</button>
+    </div>
+    <div id="revealArea" style="margin-top:10px;display:none;"></div>`;
+
+    quizArea.innerHTML = `<div class="qcard">${header}<div class="hr"></div>${body}</div>`;
+
+    document.getElementById("prevBtn")?.addEventListener("click", () => { quizIndex = Math.max(0, quizIndex-1); renderQuiz(); });
+    document.getElementById("nextBtn")?.addEventListener("click", () => { quizIndex = Math.min(quizQueue.length-1, quizIndex+1); renderQuiz(); });
+    document.getElementById("shuffleBtn")?.addEventListener("click", () => {
+      const current = quizQueue[quizIndex];
+      const rest = shuffled(quizQueue.slice(quizIndex+1));
+      quizQueue = quizQueue.slice(0, quizIndex+1).concat(rest);
+      renderQuiz();
+    });
+
+    document.getElementById("revealBtn")?.addEventListener("click", () => {
+      const reveal = document.getElementById("revealArea");
+      if (!reveal) return;
+      let key = "";
+      if (q.type === "mcq") key = `Correct: <b>${escapeHtml(q.correct || "")}</b>`;
+      if (q.type === "short") key = `Key: <b>${escapeHtml(q.shortAnswer || "")}</b>`;
+      if (q.type === "truefalse") key = `Correct: <b>${q.tfAnswer ? "True" : "False"}</b>`;
+      const expl = q.explanation ? `<div class="small" style="margin-top:6px;"><span class="muted">Explanation:</span> ${escapeHtml(q.explanation)}</div>` : "";
+      reveal.innerHTML = `<div class="small">${key}</div>${expl}`;
+      reveal.style.display = "block";
+    });
+  }
+
+  // Initial render
+  setTypeVisibility();
+  refreshUI();
+</script>
+</body>
+</html>
